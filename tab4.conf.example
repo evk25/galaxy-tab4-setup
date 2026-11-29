@@ -20,6 +20,9 @@ STAY_AWAKE_PLUGGED=true
 # Disable swipe lockscreen so rebooting goes straight to TARGET_SITE hands-free
 DISABLE_LOCKSCREEN=true
 
+# Install & activate Simple Keyboard (822 KB Material keyboard, no autocorrect or bloat)
+INSTALL_KEYBOARD=true
+
 # Also install KISS Launcher (only needed if KIOSK_MODE=false)
 INSTALL_KISS=false
 

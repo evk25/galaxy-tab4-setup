@@ -8,6 +8,7 @@ Automated, non-root ADB setup for turning a Samsung Galaxy Tab 4 (Android 4.4.2 
 2. **Aggressive Non-Root Debloat** — Freezes 112+ pre-installed Samsung, Google, Play Services/GSF, Knox, OTA/DM, AllShare, and carrier background packages (`pm block` on Android 4.4; `pm disable-user` on Android 5.0+), freeing ~400 MB+ of RAM while keeping all core Android system components intact.
 3. **Modern Browser (GeckoView 118)** — Installs [Gecko-Browser](https://github.com/evk25/Gecko-Browser) (with upstream-ready `fullScreenMode` + `com.example.geckobrowser.EXTRA_FULLSCREEN` support to hide both the address bar and Android status/navigation bars).
 4. **Autonomous Boot-to-Site Launcher (`Tab4Kiosk.apk`)** — 13 KB Android 4.4+ `HOME` launcher that dismisses swipe keyguard on boot, waits for Wi-Fi to associate, and opens your configured URL in edge-to-edge fullscreen without touching the tablet. Includes brief **Open Now / Wi-Fi / Settings** escape-hatch buttons.
+5. **Minimal Modern Keyboard (Simple Keyboard)** — Installs **Simple Keyboard** (`v5.36` on Android 4.4 / `v5.37` on Android 5.0+, ~822 KB) — a clean Material/Gboard-style keyboard with no autocorrect, no suggestion bar, and no dictionary bloat — and automatically enables/activates it via `adb shell ime enable` / `ime set` (keeping Samsung's stock keyboard as a fallback).
 
 ## Quick Start
 

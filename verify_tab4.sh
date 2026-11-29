@@ -10,6 +10,7 @@ SERIAL=""
 TEST_URL=""
 EXPECT_GMS_BLOCKED=true
 EXPECT_KIOSK=true
+EXPECT_KEYBOARD=true
 EXPECT_KISS=false
 
 export ADB_SERVER_SOCKET="${ADB_SERVER_SOCKET:-tcp:localhost:5037}"
@@ -23,6 +24,7 @@ Options:
   --site <url>      Expected kiosk/test URL (defaults to tablet's tab4_target_url or Wikipedia)
   --keep-gms        Do not expect Google Play Services to be blocked
   --no-kiosk        Do not expect Tab4Kiosk launcher to be installed
+  --no-keyboard     Do not expect Simple Keyboard to be the active keyboard
   --expect-kiss     Also verify KISS Launcher is installed
   -h, --help        Show this help message
 EOF
@@ -34,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --site|--test-url) TEST_URL="${2:?Missing URL}"; shift 2 ;;
     --keep-gms)       EXPECT_GMS_BLOCKED=false; shift ;;
     --no-kiosk)       EXPECT_KIOSK=false; shift ;;
+    --no-keyboard)    EXPECT_KEYBOARD=false; shift ;;
     --expect-kiss)    EXPECT_KISS=true; shift ;;
     -h|--help)        usage; exit 0 ;;
     *)                echo "Unknown option: $1" >&2; usage; exit 1 ;;
@@ -174,6 +177,15 @@ if [[ "$EXPECT_KIOSK" == true ]]; then
 fi
 
 [[ -z "$TEST_URL" ]] && TEST_URL="https://www.wikipedia.org"
+
+if [[ "$EXPECT_KEYBOARD" == true ]]; then
+  DEFAULT_IME=$(adb_dev shell settings get secure default_input_method | tr -d '\r')
+  if [[ "$DEFAULT_IME" == *"simplekeyboard"* || "$DEFAULT_IME" == *"openboard"* || "$DEFAULT_IME" == *"helium314"* ]]; then
+    pass "Modern keyboard active ($DEFAULT_IME)"
+  else
+    fail "Expected Simple Keyboard as default IME, got: $DEFAULT_IME"
+  fi
+fi
 
 if [[ "$EXPECT_KISS" == true ]]; then
   if grep -qx "package:fr.neamar.kiss" <<<"$THIRD_PARTY"; then

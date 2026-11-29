@@ -17,6 +17,7 @@ KEEP_GMS=false
 KIOSK_MODE=true
 KIOSK_FULLSCREEN=true
 KIOSK_LAUNCH_DELAY_MS=1200
+INSTALL_KEYBOARD=true
 INSTALL_KISS=false
 DISABLE_RADIOS=true
 STAY_AWAKE_PLUGGED=true
@@ -34,6 +35,8 @@ GECKO_VER="0.7.0"
 GECKO_FORK_REPO="${GECKO_FORK_REPO:-evk25/Gecko-Browser}"
 GECKO_FORK_BASE_URL="https://github.com/${GECKO_FORK_REPO}/releases/latest/download"
 GECKO_UPSTREAM_BASE_URL="https://github.com/Basket5125/Gecko-Browser/releases/download/v${GECKO_VER}"
+SIMPLE_KB_KITKAT_URL="https://f-droid.org/archive/rkr.simplekeyboard.inputmethod_132.apk" # v5.36 (minSdk 19, 822 KB)
+SIMPLE_KB_LOLLIPOP_URL="https://f-droid.org/archive/rkr.simplekeyboard.inputmethod_133.apk" # v5.37 (minSdk 21)
 KISS_KITKAT_URL="https://f-droid.org/archive/fr.neamar.kiss_219.apk" # v3.24.2 (minSdk 15)
 KISS_LOLLIPOP_URL="https://github.com/Neamar/KISS/releases/download/v3.29.0/KISS-v3.29.0.apk" # minSdk 21
 KIOSK_APK="${SCRIPT_DIR}/kiosk-launcher/Tab4Kiosk.apk"
@@ -67,6 +70,7 @@ Options:
   --configure-browser  Also push Gecko Browser settingsPrefs.xml (homepage, blockAds, Extra Lite,
                        autoHideBar, clearTabsOnExit) via `adb restore` (requires 1 tap on tablet)
   --keep-gms           Keep Google Play Services / GSF enabled
+  --no-keyboard        Skip installing Simple Keyboard (lightweight, modern, no autocorrect)
   --kiss               Also install lightweight KISS Launcher
   --no-kiss            Skip KISS Launcher
   --no-radios          Do not disable mobile data, Bluetooth, or Location
@@ -90,6 +94,8 @@ while [[ $# -gt 0 ]]; do
     --kiosk-delay)       KIOSK_LAUNCH_DELAY_MS="${2:?Missing delay}"; shift 2 ;;
     --configure-browser) CONFIGURE_BROWSER_PREFS=true; shift ;;
     --keep-gms)          KEEP_GMS=true; shift ;;
+    --keyboard)          INSTALL_KEYBOARD=true; shift ;;
+    --no-keyboard)       INSTALL_KEYBOARD=false; shift ;;
     --kiss)              INSTALL_KISS=true; shift ;;
     --no-kiss)           INSTALL_KISS=false; shift ;;
     --no-radios|--no-airplane) DISABLE_RADIOS=false; shift ;;
@@ -388,6 +394,7 @@ if [[ "$DO_ROLLBACK" == true ]]; then
   adb_dev shell settings put secure lockscreen.disabled 0
   adb_dev shell settings put global kiosk_paused 1
   adb_dev shell settings put global tab4_kiosk_paused 1
+  adb_dev shell ime set com.sec.android.inputmethod/.SamsungKeypad >/dev/null 2>&1 || true
   adb_dev shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
 
   ALL_PKGS=$(adb_dev shell pm list packages -u | tr -d '\r')
@@ -619,8 +626,28 @@ if [[ "$KIOSK_MODE" == true ]]; then
   info "After that, every reboot / power cycle will boot straight into $TARGET_SITE hands-free."
 fi
 
+if [[ "$INSTALL_KEYBOARD" == true ]]; then
+  log "Step 5c: Installing & activating Simple Keyboard (minimal Material keyboard, no autocorrect)"
+  if [[ "$SDK_INT" -le 19 ]]; then
+    KB_APK="${CACHE_DIR}/simple-keyboard-5.36.apk"
+    download_cached "$SIMPLE_KB_KITKAT_URL" "$KB_APK"
+  else
+    KB_APK="${CACHE_DIR}/simple-keyboard-5.37.apk"
+    download_cached "$SIMPLE_KB_LOLLIPOP_URL" "$KB_APK"
+  fi
+  adb_dev install -r "$KB_APK"
+  KB_IME=$(adb_dev shell ime list -a -s | tr -d '\r' | grep -m 1 "simplekeyboard" || true)
+  if [[ -n "$KB_IME" ]]; then
+    adb_dev shell ime enable "$KB_IME" >/dev/null
+    adb_dev shell ime set "$KB_IME" >/dev/null
+    info "Active default keyboard: $KB_IME"
+  else
+    warn "Simple Keyboard installed, but could not auto-detect IME ID"
+  fi
+fi
+
 if [[ "$INSTALL_KISS" == true ]]; then
-  log "Step 5c: Installing lightweight KISS Launcher"
+  log "Step 5d: Installing lightweight KISS Launcher"
   if [[ "$SDK_INT" -le 19 ]]; then
     KISS_APK="${CACHE_DIR}/kiss-v3.24.2-kitkat.apk"
     download_cached "$KISS_KITKAT_URL" "$KISS_APK"
@@ -634,6 +661,17 @@ fi
 # ------------------------------------------------------------------------------
 # Step 6: Reboot & Final Verification
 # ------------------------------------------------------------------------------
+if [[ "$KIOSK_MODE" == true ]]; then
+  # On a fresh tablet, Android pauses on the Home chooser during boot until a default
+  # Home app is selected. Prompt once before rebooting so boot completes hands-free.
+  if ! adb_dev shell "dumpsys package" | grep -A 3 "com.tab4.kiosk/.KioskHomeActivity" | grep -q "mAlways=true"; then
+    adb_dev shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+    adb_dev shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+    warn "Select 'Tab4 Kiosk -> Always' on the tablet screen so reboot completes hands-free."
+    read -rp "Press Enter after selecting 'Tab4 Kiosk -> Always' (or skip): "
+  fi
+fi
+
 if [[ "$DO_REBOOT" == true ]]; then
   log "Step 6: Rebooting tablet to clear newly blocked processes from RAM"
   adb_dev reboot
