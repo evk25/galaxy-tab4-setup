@@ -1,0 +1,11 @@
+# Local site config (copy from tab4.conf.example)
+tab4.conf
+
+# Local build outputs & signing artifacts
+kiosk-launcher/.build/
+kiosk-launcher/*.keystore
+kiosk-launcher/*.idsig
+apks/
+
+# Separate git repo (fork of Gecko-Browser)
+Gecko-Browser/

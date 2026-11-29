@@ -1,0 +1,27 @@
+# Copy this file to tab4.conf to set defaults for ./optimize_tab4.sh
+# Command-line flags always override values set here.
+
+# Target website the tablet will autonomously boot into and return to on Home press
+TARGET_SITE="https://www.wikipedia.org"
+
+# Install Tab4Kiosk.apk (13 KB Home launcher that waits for Wi-Fi on boot and opens TARGET_SITE)
+KIOSK_MODE=true
+
+# Launch Gecko Browser in true edge-to-edge fullscreen (hides search bar + status/time bar)
+# Uses Gecko Browser's generic com.example.geckobrowser.EXTRA_FULLSCREEN intent extra
+KIOSK_FULLSCREEN=true
+
+# Delay (ms) before Tab4Kiosk redirects to Gecko Browser (gives a brief window to tap "Wi-Fi" / "Settings")
+KIOSK_LAUNCH_DELAY_MS=1200
+
+# Keep screen awake whenever plugged into AC or USB power (3 = AC + USB)
+STAY_AWAKE_PLUGGED=true
+
+# Disable swipe lockscreen so rebooting goes straight to TARGET_SITE hands-free
+DISABLE_LOCKSCREEN=true
+
+# Also install KISS Launcher (only needed if KIOSK_MODE=false)
+INSTALL_KISS=false
+
+# Keep Google Play Services enabled? (false = block for max RAM & speed)
+KEEP_GMS=false
