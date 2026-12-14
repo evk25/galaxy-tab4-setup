@@ -16,7 +16,7 @@ SETUP_UDEV=false
 KEEP_GMS=false
 KIOSK_MODE=true
 KIOSK_FULLSCREEN=true
-KIOSK_LAUNCH_DELAY_MS=1200
+KIOSK_LAUNCH_DELAY_MS=2000
 INSTALL_KEYBOARD=true
 INSTALL_KISS=false
 DISABLE_RADIOS=true
@@ -25,7 +25,7 @@ DISABLE_LOCKSCREEN=true
 CONFIGURE_BROWSER_PREFS=false
 DO_REBOOT=true
 DO_ROLLBACK=false
-TARGET_SITE="https://www.wikipedia.org"
+TARGET_SITE=""
 CACHE_DIR="/tmp/tab4-apks"
 
 export ADB_SERVER_SOCKET="${ADB_SERVER_SOCKET:-tcp:localhost:5037}"
@@ -58,7 +58,7 @@ usage() {
 Usage: ./optimize_tab4.sh [OPTIONS]
 
 Options:
-  --site <url>         Target website to always load (default: https://www.wikipedia.org)
+  --site <url>         Optional initial website URL (if omitted, set anytime on-screen via "Set Default Address")
   --config <file>      Load settings from a config file (default: ./tab4.conf if present)
   --serial <id>        Target a specific ADB device serial (auto-detected if only 1)
   --setup-udev         Install Samsung USB udev rule (/etc/udev/rules.d/51-android.rules) via sudo
@@ -66,7 +66,7 @@ Options:
   --no-kiosk           Skip Tab4Kiosk launcher (installs KISS Launcher instead unless --no-kiss)
   --fullscreen         Hide search bar & status bar in Gecko Browser (default: enabled)
   --no-fullscreen      Show normal browser address bar & status bar
-  --kiosk-delay <ms>   Delay before Tab4Kiosk opens browser (default: 1200 ms)
+  --kiosk-delay <ms>   Delay before Tab4Kiosk opens browser (default: 2000 ms)
   --configure-browser  Also push Gecko Browser settingsPrefs.xml (homepage, blockAds, Extra Lite,
                        autoHideBar, clearTabsOnExit) via `adb restore` (requires 1 tap on tablet)
   --keep-gms           Keep Google Play Services / GSF enabled
@@ -616,14 +616,17 @@ if [[ "$KIOSK_MODE" == true ]]; then
   adb_dev install -r "$KIOSK_APK"
   FS_INT=0
   [[ "$KIOSK_FULLSCREEN" == true ]] && FS_INT=1
-  adb_dev shell settings put global kiosk_target_url "$TARGET_SITE"
+  if [[ -n "$TARGET_SITE" ]]; then
+    adb_dev shell settings put global kiosk_target_url "$TARGET_SITE"
+    info "Seeded kiosk_target_url = $TARGET_SITE (fullscreen=$FS_INT, delay ${KIOSK_LAUNCH_DELAY_MS}ms)"
+  else
+    info "No --site specified; tap 'Set Default Address' on the tablet screen to configure."
+  fi
   adb_dev shell settings put global kiosk_fullscreen "$FS_INT"
   adb_dev shell settings put global kiosk_browser_pkg "com.example.geckobrowser"
   adb_dev shell settings put global kiosk_launch_delay_ms "$KIOSK_LAUNCH_DELAY_MS"
   adb_dev shell settings put global kiosk_paused 0
-  info "Configured kiosk_target_url = $TARGET_SITE (fullscreen=$FS_INT, delay ${KIOSK_LAUNCH_DELAY_MS}ms)"
   info "ONE-TIME STEP ON TABLET: Press the Home button and select 'Tab4 Kiosk -> Always'."
-  info "After that, every reboot / power cycle will boot straight into $TARGET_SITE hands-free."
 fi
 
 if [[ "$INSTALL_KEYBOARD" == true ]]; then
@@ -690,9 +693,14 @@ adb_dev shell pm list packages -3 | tr -d '\r' | sed 's/^/    /'
 
 adb_dev shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 if [[ "$KIOSK_MODE" == true ]]; then
-  info "Launching Tab4Kiosk -> $TARGET_SITE..."
-  adb_dev shell am start -n com.tab4.kiosk/.KioskHomeActivity >/dev/null
-else
+  if [[ -n "$TARGET_SITE" ]]; then
+    info "Launching Tab4Kiosk -> $TARGET_SITE..."
+    adb_dev shell am start -n com.tab4.kiosk/.KioskHomeActivity --es set_url "$TARGET_SITE" >/dev/null
+  else
+    info "Launching Tab4Kiosk (tap 'Set Default Address' on screen)..."
+    adb_dev shell am start -n com.tab4.kiosk/.KioskHomeActivity >/dev/null
+  fi
+elif [[ -n "$TARGET_SITE" ]]; then
   info "Launching Gecko Browser -> $TARGET_SITE..."
   adb_dev shell am start -a android.intent.action.VIEW -d "$TARGET_SITE" com.example.geckobrowser >/dev/null
 fi

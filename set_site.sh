@@ -40,7 +40,7 @@ FS_EXTRA="true"
 [[ "$FS_VAL" == "0" ]] && FS_EXTRA="false"
 
 adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-adb -s "$SERIAL" shell am start -a android.intent.action.VIEW -d "$URL" \
-  --ez com.example.geckobrowser.EXTRA_FULLSCREEN "$FS_EXTRA" com.example.geckobrowser >/dev/null
+# Sync Tab4Kiosk's saved SharedPreferences URL so on-screen and ADB config stay aligned
+adb -s "$SERIAL" shell am start -n com.tab4.kiosk/.KioskHomeActivity --es set_url "$URL" >/dev/null
 
-echo "Updated kiosk_target_url on $SERIAL -> $URL (fullscreen=$FS_EXTRA)"
+echo "Updated kiosk address on $SERIAL -> $URL (fullscreen=$FS_EXTRA)"
